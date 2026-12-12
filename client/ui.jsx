@@ -106,6 +106,17 @@ export function Dialog({ title, onClose, children, width = 440 }) {
   )
 }
 
+// 让滚动面板里的弹窗脱离父级裁剪，沿用工作台的表单样式和快捷键。
+export function PanelDialog(props) {
+  const ref = React.useRef(null)
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return <dialog ref={ref} className="md-panel-dialog" onCancel={props.onClose}><Dialog {...props} /></dialog>
+}
+
 /** 字段驱动的通用编辑框，风格、规则和数据都用它。 */
 export function FormDialog() {
   const dialog = useDesk(s => s.dialog)

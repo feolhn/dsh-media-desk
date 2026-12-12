@@ -1,6 +1,8 @@
 // 工作台的唯一写入口：对话、界面操作都走这里，统一校验字段并产出回执。
 // 模型输出也是不可信输入，所以这里只放行白名单字段。
 import { currentLang, platformName, tr } from './i18n.js'
+import { saveDraft } from './moderu.js'
+import { metricPatch } from './metrics.js'
 import { draftFormat } from './style.js'
 
 export const STATUSES = ['idea', 'outline', 'draft', 'ready', 'published']
@@ -118,6 +120,9 @@ function applySchedule(item, when) {
 }
 
 const handlers = {
+  save_moderu(state, op, now) {
+    return saveDraft(state, op, now, handlers)
+  },
   add_item(state, op, now) {
     const fields = pick(ITEM_FIELDS, op)
     const item = {
@@ -265,6 +270,17 @@ const handlers = {
     const skill = findById(state.skills, op.id)
     state.skills = state.skills.filter(row => row.id !== op.id)
     return { text: tr('删除规则「{name}」', { name: skill.name }) }
+  },
+  upsert_metric(state, { itemId, platform, data }, now) {
+    const item = findById(state.items, itemId)
+    if (item?.status !== 'published' || !PLATFORMS.includes(platform)) throw new Error('请选择已发布内容和平台')
+    const rows = state.metrics.filter(row => row.itemId === itemId && row.platform === platform && !row.sample)
+    const current = rows.find(row => row.cumulative) ?? rows.find(row => row.externalId) ?? rows.at(-1)
+    const patch = metricPatch(data, current)
+    const row = current ?? { id: newId('m'), itemId, platform, date: item.publishedAt || now }
+    Object.assign(row, patch, { cumulative: true, updatedAt: now })
+    if (!current) state.metrics.push(row)
+    return { text: tr('已更新复盘数据') }
   },
   add_metric(state, op) {
     const metric = { id: newId('m'), date: new Date().toISOString(), views: 0, likes: 0, comments: 0, shares: 0, saves: 0, ...pick(METRIC_FIELDS, op) }

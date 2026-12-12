@@ -843,3 +843,23 @@ button.md-receipt:hover { transform: translateX(2px); }
 .md-version { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 0 4px; color: var(--ink3); font-size: 12px; line-height: 18px; }
 .md-version a { color: var(--accent, #6b5cff); text-decoration: none; }
 .md-version a:hover { text-decoration: underline; }
+
+.md-stats { margin-bottom: 12px; padding: 18px; gap: 12px; overflow: visible; }
+.md-stats-bar, .md-mz-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.md-stats-bar input, .md-stats-bar select, .md-mz input, .md-mz textarea, .md-mz select {
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; min-width: 0;
+}
+.md-stats-scroll { overflow: auto; max-height: 54vh; }
+.md-stats-scroll table { width: 100%; text-align: right; white-space: nowrap; font-size: 13px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.md-stats-scroll th { position: sticky; top: 0; color: var(--ink2); background: var(--card); }
+.md-stats-scroll :is(th,td) { text-align: right; padding: 9px; border-bottom: 1px solid var(--line); }
+.md-stats-scroll :is(th,td):first-child { text-align: left; }
+.md-stats-scroll td button { display: flex; align-items: center; gap: 8px; }
+.md-stats-scroll td span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.md-stats-scroll img { width: 26px; height: 34px; object-fit: cover; border-radius: 4px; }
+.md-stats-scroll tbody tr:hover { background: var(--hover); cursor: pointer; }
+.md-stats small, .md-mz small { color: var(--ink2); }
+.md-stats-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 10px; }
+
+.md-panel-dialog { border: 0; padding: 0; background: transparent; color: var(--ink); width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; }
+.md-panel-dialog::backdrop { background: rgb(0 0 0 / .26); }

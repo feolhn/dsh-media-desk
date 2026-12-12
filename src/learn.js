@@ -14,16 +14,20 @@ function sum(rows, key) {
   return rows.reduce((total, row) => total + (row[key] || 0), 0)
 }
 
-/** 每篇内容的累计数据。 */
-function itemTotals(state) {
+/** 同一篇内容在不同平台分别进入排行和平台建议。 */
+function itemTotals(items, metrics) {
+  const byId = new Map(items.map(item => [item.id, item]))
   const totals = new Map()
-  for (const metric of state.metrics) {
-    if (!metric.itemId) continue
-    const entry = totals.get(metric.itemId) ?? { views: 0, likes: 0, comments: 0, shares: 0, saves: 0 }
-    for (const key of Object.keys(entry)) entry[key] += metric[key] || 0
-    totals.set(metric.itemId, entry)
+  for (const metric of metrics) {
+    const item = byId.get(metric.itemId)
+    if (!item) continue
+    const platform = metric.platform || item.platform
+    const key = JSON.stringify([item.id, platform])
+    const entry = totals.get(key) ?? { item, platform, views: 0, likes: 0, comments: 0, shares: 0, saves: 0 }
+    for (const field of ['views', 'likes', 'comments', 'shares', 'saves']) entry[field] += metric[field] || 0
+    totals.set(key, entry)
   }
-  return totals
+  return [...totals.values()]
 }
 
 /** 有了真实数据后，示例数据就不再参与统计。 */
@@ -32,14 +36,13 @@ function realMetrics(state) {
   return real.length ? real : state.metrics
 }
 
-/**
- * 真正参与统计的数据。导入的账号数据是每篇内容到现在为止的累计数，
- * 同一篇再手动录一条就会被算两次，所以一篇内容有导入数据时只认导入的那一行。
- */
+// 同一内容在各平台分别统计。累计数优先，未更新的旧记录沿用原口径。
 function countedMetrics(state) {
   const metrics = realMetrics(state)
-  const imported = new Set(metrics.filter(metric => metric.externalId && metric.itemId).map(metric => metric.itemId))
-  return imported.size ? metrics.filter(metric => metric.externalId || !imported.has(metric.itemId)) : metrics
+  const key = row => JSON.stringify([row.itemId, row.platform])
+  const latest = new Set(metrics.filter(row => row.cumulative && row.itemId).map(key))
+  const imported = new Set(metrics.filter(row => row.externalId && row.itemId).map(key))
+  return metrics.filter(row => latest.has(key(row)) ? row.cumulative : row.externalId || !imported.has(key(row)))
 }
 
 function engagement(row) {
@@ -88,12 +91,10 @@ function editSignals(state) {
  */
 export function proposeRules(state) {
   const proposals = []
-  const totals = itemTotals({ metrics: countedMetrics(state) })
-  const published = state.items.filter(item => totals.has(item.id))
-  const rows = published.map(item => ({ item, views: totals.get(item.id).views }))
+  const rows = itemTotals(state.items, countedMetrics(state))
 
   // 有些平台公开接口读不到播放量，这些内容不参与跨平台比较
-  const byPlatform = bestGroup(rows.filter(row => row.views > 0).map(row => ({ key: row.item.platform, value: row.views })))
+  const byPlatform = bestGroup(rows.filter(row => row.views > 0).map(row => ({ key: row.platform, value: row.views })))
   if (byPlatform.length >= 2 && byPlatform[0].avg > byPlatform[1].avg * 1.3) {
     const best = byPlatform[0]
     const platform = platformName(best.key)
@@ -104,7 +105,9 @@ export function proposeRules(state) {
   }
 
   const hasViews = rows.some(row => row.views > 0)
-  const hours = bestGroup(published.filter(item => item.publishedAt).map(item => ({ key: String(new Date(item.publishedAt).getHours()), value: hasViews ? totals.get(item.id).views : engagement(totals.get(item.id)) })))
+  const hours = bestGroup(rows.filter(row => row.item.publishedAt).map(row => ({
+    key: String(new Date(row.item.publishedAt).getHours()), value: hasViews ? row.views : engagement(row)
+  })))
   if (hours.length >= 2 && hours[0].n >= 2) {
     proposals.push({
       name: tr('{hour} 点前后发布', { hour: hours[0].key }), rule: tr('默认把内容排在 {hour}:00 前后发布。', { hour: hours[0].key }),
@@ -135,7 +138,6 @@ export function computeInsights(state) {
   const real = realMetrics(state)
   const metrics = countedMetrics(state)
   const onlyReal = real.length !== state.metrics.length || !real.some(metric => metric.sample)
-  const totals = itemTotals({ metrics })
   const daily = new Map()
   for (const metric of metrics) {
     const day = localDay(metric.date)
@@ -151,9 +153,8 @@ export function computeInsights(state) {
     entry.engaged += engagement(metric)
     platforms.set(metric.platform, entry)
   }
-  const top = state.items
-    .filter(item => totals.has(item.id))
-    .map(item => ({ id: item.id, title: item.title, platform: item.platform, ...totals.get(item.id), engaged: engagement(totals.get(item.id)) }))
+  const top = itemTotals(state.items, metrics)
+    .map(({ item, ...row }) => ({ id: item.id, title: item.title, ...row, engaged: engagement(row) }))
     .sort((a, b) => (b.views - a.views) || (b.engaged - a.engaged))
   const views = sum(metrics, 'views')
   const engaged = metrics.reduce((total, metric) => total + engagement(metric), 0)

@@ -12,6 +12,7 @@ import { generateToolImage, imageTool } from './image-tool.js'
 import { localIntent } from './intents.js'
 import { computeInsights, exportSkill, proposeRules } from './learn.js'
 import { createMonidRunner, fetchAccount, importPosts, monidStatus, postsToMaterial, resolveAccount, saveCovers } from './monid.js'
+import { deskTools } from './desk-tools.js'
 import { applyOps, newId } from './ops.js'
 import { applyRevision, Producer } from './produce.js'
 import { publicSettings, Settings, imageReady } from './settings.js'
@@ -464,6 +465,14 @@ export default {
   inject: ['webServer', 'connection'],
   apply(ctx) {
     const store = new Store()
+    const register = scope => {
+      const tools = scope.get('tools')
+      if (tools?.register) {
+        for (const tool of deskTools(store)) scope.effect(() => tools.register(tool), tool.name)
+      }
+    }
+    if (typeof ctx.inject === 'function') ctx.inject(['tools'], register)
+    else register(ctx)
     const settings = new Settings(store.root)
     const producer = new Producer({
       store, settings, callText: options => callModel(ctx, options),

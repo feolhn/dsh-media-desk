@@ -1,4 +1,5 @@
 // 数据复盘。
+import { PostMetrics } from './post-metrics.jsx'
 import React from 'react'
 import { dispatchOps, fetchInsights, learnSkills, openItem, setDesk, toast, useDesk } from './desk.js'
 import { ConnectDialog } from './connect.jsx'
@@ -99,6 +100,10 @@ function addMetric(items) {
         { name: 'saves', label: t('收藏'), type: 'number' },
       ],
       onSubmit: (v) => {
+        if (items.some(i => i.id === v.itemId && i.status === 'published')) {
+          const data = Object.fromEntries(['views','likes','comments','saves'].filter(k => v[k] !== '' && v[k] != null).map(k => [k, +v[k]]))
+          return dispatchOps([{ op: 'upsert_metric', itemId: v.itemId, platform: v.platform, data }], { label: t('录入数据') })
+        }
         const n = key => Number(v[key]) || 0
         dispatchOps([{ op: 'add_metric', itemId: v.itemId || null, platform: v.platform, date: new Date(`${v.date}T12:00:00`).toISOString(), views: n('views'), likes: n('likes'), comments: n('comments'), saves: n('saves') }], { label: t('录入数据') })
       },
@@ -187,6 +192,7 @@ export function InsightsView() {
   if (!metrics.length) {
     return (
       <div className="md-board-page">
+        <PostMetrics />
         <section className="md-tile md-i-hero is-empty">
           <div className="md-hero-copy">
             <h1 className="md-i-line">{t('发布之后，把数据录进来，')}<br />{t('这里就开始替你复盘。')}</h1>
@@ -199,6 +205,7 @@ export function InsightsView() {
   }
   return (
     <div className="md-board-page">
+      <PostMetrics />
       <div className="md-insights">
         <section className="md-tile md-i-hero">
           <div className="md-hero-copy">
@@ -253,7 +260,7 @@ export function InsightsView() {
               const item = items.find(i => i.id === row.id)
               const poster = item && posterOf(displayItem(item))
               return (
-                <li key={row.id}>
+                <li key={row.id + row.platform}>
                   <button type="button" onClick={() => openItem(row.id)}>
                     <span className="md-top-rank">{index + 1}</span>
                     <span className="md-thumb">{poster ? <img src={poster} alt="" loading="lazy" /> : null}</span>
