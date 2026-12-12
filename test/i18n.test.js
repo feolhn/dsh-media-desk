@@ -219,21 +219,30 @@ test('GET state 按请求头的语言换示例文字', async () => {
     const ctx = {
       get: name => (name === 'connection' ? { requestRejection: () => undefined } : undefined),
       effect: fn => fn(),
-      webServer: { register: (options) => { handler = options.handler } },
+      webServer: { register: (options) => {
+        assert.equal(options.auth, 'required')
+        handler = options.handler
+      } },
     }
     plugin.apply(ctx)
-    const get = lang => new Promise((resolve) => {
+    const get = (lang, peer) => new Promise((resolve) => {
       const res = { statusCode: 0, headersSent: false, setHeader() {}, end: body => resolve({ status: res.statusCode, body: JSON.parse(body) }) }
-      handler({ url: '/media-desk/state', method: 'GET', headers: { 'x-media-desk-lang': lang } }, res)
+      handler({ url: '/media-desk/state', method: 'GET', headers: { 'x-media-desk-lang': lang } }, res, peer)
     })
     const zh = await get('zh')
     assert.equal(zh.status, 200)
     assert.equal(zh.body.state.sampleLang, 'zh')
-    const en = await get('en')
+    // 0.3 移除了 connection.requestRejection，准入凭据由 WebServer 传递。
+    ctx.get = name => name === 'connection' ? {} : undefined
+    const controller = new AbortController()
+    const peer = { signal: controller.signal }
+    assert.equal((await get('zh')).status, 403)
+    assert.equal((await get('zh', { signal: AbortSignal.abort() })).status, 401)
+    const en = await get('en', peer)
     assert.equal(en.body.state.sampleLang, 'en')
     assert.ok(!CJK.test(en.body.state.items[0].title))
     assert.equal(en.body.canUndo, false, '换语言不占撤销位')
-    const back = await get('zh')
+    const back = await get('zh', peer)
     assert.equal(back.body.state.items[0].title, zh.body.state.items[0].title)
   } finally {
     if (previous === undefined) delete process.env.DSH_HOME

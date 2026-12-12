@@ -447,16 +447,17 @@ async function route(ctx, store, desk, req, res) {
 }
 
 /**
- * Web 服务不会替插件路由鉴权，所以每个请求都要自己走一遍 Host/Origin 和登录凭证检查。
- * 拿不到鉴权服务时一律拒绝。
+ * 0.2 由插件调用旧鉴权接口；0.3 由 WebServer 在路由前鉴权，并传入已准入的 Peer。
  * @param {object} ctx - Cordis 上下文。
  * @param {{headers: object}} req - HTTP 请求。
+ * @param {{signal: AbortSignal}} [peer] - 仅由宿主作为第三个参数传入。
  * @returns {number|undefined} 拒绝时的状态码；可以继续时为 undefined。
  */
-export function requestRejection(ctx, req) {
+export function requestRejection(ctx, req, peer) {
   const connection = ctx.get('connection')
-  if (typeof connection?.requestRejection !== 'function') return 403
-  return connection.requestRejection({ headers: req.headers })
+  if (typeof connection?.requestRejection === 'function') return connection.requestRejection({ headers: req.headers })
+  if (!peer?.signal) return 403
+  return peer.signal.aborted ? 401 : undefined
 }
 
 export const name = 'dsh-media-desk'
@@ -486,9 +487,10 @@ export default {
     ctx.effect(() => ctx.webServer.register({
       kind: 'prefix',
       path: '/media-desk',
-      handler: async (req, res) => {
+      auth: 'required',
+      handler: async (req, res, peer) => {
         try {
-          const rejection = requestRejection(ctx, req)
+          const rejection = requestRejection(ctx, req, peer)
           if (rejection) {
             json(res, rejection, { error: tr('未授权') })
             return
