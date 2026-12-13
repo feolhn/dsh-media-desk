@@ -44,6 +44,12 @@
 
 <br>
 
+## 个人魔改功能
+
+[模志图文与单篇复盘](docs/moderu.md) · [AGY Skill 和 CLI](skills/moderu/) · 桌面版数据在 `~/.dsh/media-desk/`。
+
+在仓库根目录运行 `mkdir -p ~/.gemini/config/skills && ln -s "$PWD/skills/moderu" ~/.gemini/config/skills/moderu`。拉取仓库更新 Skill 和 CLI，业务逻辑随 DSH 插件更新。移除用 `unlink ~/.gemini/config/skills/moderu`。
+
 ## 它是什么
 
 装在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 侧栏里的一个页面。打开是一面灵感墙，一句话记一个灵感；点开任何一条，一键生成口播脚本、标题、视频封面、配图和黑白线稿分镜；左边聊一句，右边就改。做好的稿子拖到日历上排期，发布之后回来看数据。
