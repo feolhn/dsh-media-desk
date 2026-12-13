@@ -38,6 +38,9 @@
 .md-mz .st-list { display: flex; flex-direction: column; gap: 8px; }
 .md-mz .st-item { padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
 .md-mz .st-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* 导出时字宽可能略有变化，避免末字被挤到正文行。 */
+.md-mz .st-item-head > :first-child { flex: 1 1 0%; min-width: 0; }
+.md-mz .st-item-head > .small { max-width: 40%; }
 .md-mz .st-item p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .md-mz .st-chip { display: inline-flex; align-items: center; gap: 6px; }
 .md-mz .st-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); }

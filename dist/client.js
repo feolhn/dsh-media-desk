@@ -46,6 +46,9 @@ ${n}`:""}`:o("\u4F7F\u7528 DeepSeek Harness \u5F53\u524D\u6A21\u578B {model}",{m
 .md-mz .st-list { display: flex; flex-direction: column; gap: 8px; }
 .md-mz .st-item { padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
 .md-mz .st-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* \u5BFC\u51FA\u65F6\u5B57\u5BBD\u53EF\u80FD\u7565\u6709\u53D8\u5316\uFF0C\u907F\u514D\u672B\u5B57\u88AB\u6324\u5230\u6B63\u6587\u884C\u3002 */
+.md-mz .st-item-head > :first-child { flex: 1 1 0%; min-width: 0; }
+.md-mz .st-item-head > .small { max-width: 40%; }
 .md-mz .st-item p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .md-mz .st-chip { display: inline-flex; align-items: center; gap: 6px; }
 .md-mz .st-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); }
