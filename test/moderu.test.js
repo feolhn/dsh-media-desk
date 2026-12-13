@@ -72,3 +72,23 @@ test('DSH 工具创建、查询、按平台局部更新、重新加载和撤销'
   await store.undoLast()
   assert.equal(JSON.parse(await find.execute({query:'测试图文'})).posts[0].metrics.length,1)
 })
+
+test('模志原生对话读取同版提示词和唯一参考稿，歧义时只列候选', async () => {
+  const reference = { ...draft, sources: [{ title: '资料', url: 'https://example.com' }] }
+  const { title, body, tags, ...moderu } = reference
+  const item = { id: 'a', title, body, tags, moderu, status: 'draft', moderuArchive: ['private'] }
+  const items = [item, { ...item, id:'b', title:'测试图文续篇', status:'published' },
+    { ...item, id:'c', sample:true }, { ...item, id:'d', moderu:undefined }]
+  const tools = deskTools({ read: async () => ({ items }) })
+  const prompt = await tools.find(t => t.name === 'moderu_get_prompt').execute({})
+  assert.match(prompt, /确认输出/)
+  for (const kind of templates) assert.ok(prompt.includes(kind))
+  const get = async args => JSON.parse(await tools.find(t => t.name === 'moderu_get_draft').execute(args))
+  assert.equal((await get({})).matches.length, 2)
+  const choices = (await get({ query:'测试' })).matches
+  assert.deepEqual(choices.map(m => m.itemId), ['a','b'])
+  assert.ok(choices.every(m => !('body' in m)))
+  assert.deepEqual(await get({ itemId:'a' }), { itemId:'a', draft:reference })
+  assert.equal((await get({ query:'续篇' })).itemId,'b')
+  assert.deepEqual(await get({ itemId:'c' }), {matches:[]})
+})

@@ -1,7 +1,7 @@
 import React from 'react'
 import { dispatchOps, setDesk, useDesk, toast, report, uploadFile, loadDesk } from '../desk.js'
 import { PanelDialog as Dialog } from '../ui.jsx'
-import { parseDraft, templates } from '../../src/moderu.js'
+import { parseDraft, templates, toDraft } from '../../src/moderu.js'
 import { SlideView } from './slides.jsx'
 import { download, exportPages, png } from './export.js'
 import css from './slides.css'
@@ -10,7 +10,6 @@ import prompt from './prompt.md'
 // 切换页面时保留未保存的输入，重新加载插件时从工作台恢复。
 const pending = new Map()
 const print = value => JSON.stringify(value, null, 2)
-const toDraft = ({ title, body, tags, moderu }) => ({ title, body, tags, slides: [], ...moderu })
 const supported = slide => templates.includes(slide.kind)
 const empty = { topic: '', title: '', body: '', tags: [], slides: [] }
 

@@ -55,3 +55,8 @@ export function saveDraft(state, op, now, actions) {
   }
   return receipt
 }
+
+// 编辑器和原生对话使用同一份稿件格式，不附带复盘、归档文件路径等工作台数据。
+export function toDraft({ title, body, tags, moderu }) {
+  return { title, body, tags, slides: [], ...moderu }
+}

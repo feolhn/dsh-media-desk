@@ -53,6 +53,7 @@
   },
   "files": [
     "src",
+    "client/moderu/prompt.md",
     "dist",
     "assets",
     "cordis.patch.yml",

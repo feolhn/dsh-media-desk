@@ -27,3 +27,9 @@ node scripts/import-moderu.mjs /path/to/content/drafts /path/to/media-desk
 ## 开发
 
 运行 `npm ci`、`npm test` 和 `npm run build`。浏览器包由 esbuild 生成，React 由 DSH 提供。模板不依赖 llmrank 服务。厂商配色和标志按常用模型名称匹配，未匹配时用默认样式。
+
+## 在 DSH 原生会话里参考旧稿创作
+
+新建会话，发送「读取模志写稿规范，参考《旧稿标题》的行文和配图结构，和我讨论新选题。先不保存。」助手可用 `moderu_get_prompt` 读取规范，再用 `moderu_get_draft` 按标题或 ID 读取已保存的文案、来源和图文页。多篇命中时先选一篇。工作台内未保存的编辑不会传入。
+
+定稿后发送「确认输出，并用 moderu_create_draft 另存为模志新稿」。回到「模志」点「刷新」查看。右侧工作台助手没有接入这些工具。
