@@ -9,6 +9,10 @@ function validSlide(s) {
   if (!s || !string(s.kind)) return false
   if (legacy.includes(s.kind)) return true
   if (!templates.includes(s.kind)) return false
+  if (s.background !== undefined && !['black', 'brand'].includes(s.background)) return false
+  for (const [size, max] of [[s.titleSize, s.kind === 'cover' ? 72 : 36], [s.bodySize, 32]]) {
+    if (size !== undefined && (!Number.isInteger(size) || size < 1 || size > max)) return false
+  }
   for (const key of ['title', 'sub', 'kicker', 'text', 'by']) {
     if (s[key] != null && !string(s[key])) return false
   }

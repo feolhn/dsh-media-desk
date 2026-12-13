@@ -92,3 +92,13 @@ test('模志原生对话读取同版提示词和唯一参考稿，歧义时只�
   assert.equal((await get({ query:'续篇' })).itemId,'b')
   assert.deepEqual(await get({ itemId:'c' }), {matches:[]})
 })
+
+test('封面主题与逐页字号随稿件保存，不修改厂商信息', () => {
+  const state = { items: [], metrics: [] }
+  const slides = [{ ...draft.slides[0], background: 'black', titleSize: 42 }, { ...draft.slides[1], titleSize: 24, bodySize: 15 }]
+  assert.deepEqual(applyOps(state,[{ op:'save_moderu',draft:{...draft,slides} }]).errors, [])
+  assert.deepEqual(state.items[0].moderu.slides, slides)
+  for (const invalid of [{ titleSize: 99 }, { bodySize: -1 }, { background: 'x' }]) {
+    assert.throws(() => parseDraft({ ...draft, slides: [{ ...slides[0], ...invalid }] }))
+  }
+})

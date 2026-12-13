@@ -2,7 +2,7 @@ import React from 'react'
 import { dispatchOps, setDesk, useDesk, toast, report, uploadFile, loadDesk } from '../desk.js'
 import { PanelDialog as Dialog } from '../ui.jsx'
 import { parseDraft, templates, toDraft } from '../../src/moderu.js'
-import { SlideView } from './slides.jsx'
+import { SlideView, SlideControls } from './slides.jsx'
 import { download, exportPages, png } from './export.js'
 import css from './slides.css'
 import prompt from './prompt.md'
@@ -124,7 +124,7 @@ function Editor({ item }) {
           {(supported(slide) || archived[i]) && <>
             <button className="md-pill" disabled={busy} onClick={e => {
               const node = e.currentTarget.closest('[data-page]').querySelector('[data-slide]')
-              run(async () => download(draft.title + '-' + (i+1) + '.png', await png(node)))
+              run(async () => download(draft.title + '-' + (i+1) + (slide.kind === 'cover' ? '-' + (node.dataset.vendor || 'black') : '') + '.png', await png(node)))
             }}>下载 PNG</button>
             <button className="md-pill" disabled={busy} onClick={e => {
               const node = e.currentTarget.closest('[data-page]').querySelector('[data-slide]')
@@ -132,6 +132,9 @@ function Editor({ item }) {
             }}>设为封面</button>
           </>}
         </div>
+        {supported(slide) && <SlideControls slide={slide} change={fields => patch({
+          slides: draft.slides.map((page, index) => index === i ? { ...page, ...fields } : page)
+        })} />}
         {supported(slide) ? <SlideView slide={slide} /> : archived[i] ?
           <><img data-slide="" className="md-mz-archive" src={archived[i]} alt="旧版图文" /><small>已归档的静态图片</small></> :
           <small>旧版数据页，未渲染</small>}

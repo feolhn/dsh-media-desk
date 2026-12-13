@@ -18,13 +18,52 @@ function ModelChip({ refName, label }) {
   </span>
 }
 
+function defaultSize(s) {
+  if (s.kind !== 'cover') return 22
+  const longest = Math.max(...s.title.split('\n').map(line => [...line].length))
+  return Math.max(1, Math.min(54, Math.floor(320 / longest)))
+}
+
+export function SlideControls({ slide, change }) {
+  const cover = slide.kind === 'cover'
+  const vendor = vendorOf(slide.models?.[0])
+  const adjust = (field, label, base, max) => {
+    const size = slide[field] ?? base
+    return <span className="mz-adjust">{label}
+      <button aria-label={'缩小' + label} disabled={size <= 2} onClick={() => change({ [field]: size - 2 })}>−</button>
+      <button title="恢复默认字号" aria-label={'重置' + label} onClick={() => change({ [field]: undefined })}>{size}px</button>
+      <button aria-label={'放大' + label} disabled={size >= max} onClick={() => change({ [field]: Math.min(max, size + 2) })}>+</button>
+    </span>
+  }
+  return <div className="mz-controls">
+    {cover && <span className="mz-adjust">
+      <button aria-pressed={slide.background === 'black' || !vendor} onClick={() => change({ background: 'black' })}>石墨黑</button>
+      <button aria-pressed={slide.background !== 'black' && !!vendor} disabled={!vendor} title={vendor ? '显示厂商色和标志' : '需要可识别的 models 首项'} onClick={() => change({ background: 'brand' })}>厂商色</button>
+    </span>}
+    {slide.title && adjust('titleSize', '标题', defaultSize(slide), cover ? 72 : 36)}
+    {!cover && adjust('bodySize', '正文', slide.kind === 'quote' ? (slide.text.length > 50 ? 20 : 24) : 13, 32)}
+  </div>
+}
+
+function CoverTitle({ slide }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    let size = slide.titleSize ?? defaultSize(slide)
+    el.style.fontSize = size + 'px'
+    // 保留手动换行，避免大字把标题挤到标签或画布外。
+    while (size > 1 && (el.scrollWidth > el.clientWidth || el.scrollHeight > 344)) {
+      el.style.fontSize = --size + 'px'
+    }
+  }, [slide])
+  return <h1 ref={ref}>{slide.title}</h1>
+}
+
 export function SlideView({ slide: s }) {
   switch (s.kind) {
     case "cover": {
       const m = s.models?.[0] ? s.models[0] : undefined;
-      const v = m ? vendorOf(m) : undefined;
-      // 字号跟着最长的一行走，保证每行不折
-      const longest = Math.max(...s.title.split("\n").map((l) => [...l].length));
+      const v = m && s.background !== 'black' ? vendorOf(m) : undefined
       return (
         <div className="st-poster" data-slide data-vendor={v}>
           {v && (
@@ -35,9 +74,7 @@ export function SlideView({ slide: s }) {
             />
           )}
           {s.kicker && <span className="st-poster-kicker">{s.kicker}</span>}
-          <h1 style={{ fontSize: Math.min(54, Math.floor(320 / longest)) }}>
-            {s.title}
-          </h1>
+          <CoverTitle slide={s} />
           <div className="st-poster-pill">
             {(s.sub ?? m) && <span>{s.sub ?? m}</span>}
             <span className="st-poster-pill-brand">
@@ -50,7 +87,7 @@ export function SlideView({ slide: s }) {
     }
     case "list":
       return (
-        <TextSlide title={s.title} sub={s.sub}>
+        <TextSlide slide={s}>
           <div className="st-list">
             {s.items.slice(0, 6).map((it, i) => (
               <div key={i} className="st-item">
@@ -70,7 +107,7 @@ export function SlideView({ slide: s }) {
       );
     case "table":
       return (
-        <TextSlide title={s.title} sub={s.sub}>
+        <TextSlide slide={s}>
           <table className="st-table">
             <thead>
               <tr>
@@ -99,7 +136,7 @@ export function SlideView({ slide: s }) {
       );
     case "timeline":
       return (
-        <TextSlide title={s.title} sub={s.sub}>
+        <TextSlide slide={s}>
           <ol className="st-timeline">
             {s.items.slice(0, 8).map((it, i) => (
               <li key={i}>
@@ -121,7 +158,7 @@ export function SlideView({ slide: s }) {
       );
     case "quote":
       return (
-        <TextSlide title={s.title}>
+        <TextSlide slide={s}>
           <blockquote
             className={`st-quote ${s.text.length > 50 ? "long" : ""}`}
           >
@@ -147,13 +184,14 @@ function Fit({ children }) {
         el.style.transform = z === 1 ? "" : `scale(${z})`;
       };
       apply();
-      while (z > 0.7 && el.offsetHeight * z > b.clientHeight) {
+      while (z > 0.35 && el.offsetHeight * z > b.clientHeight) {
         z = Math.round((z - 0.05) * 100) / 100;
         apply();
       }
     };
     fit();
     const ro = new ResizeObserver(fit);
+    ro.observe(b);
     ro.observe(el.firstElementChild ?? el);
     return () => ro.disconnect();
   }, []);
@@ -166,11 +204,12 @@ function Fit({ children }) {
   );
 }
 
-function TextSlide({ title, sub, children }) {
+function TextSlide({ slide, children }) {
+  const { title, sub, titleSize, bodySize } = slide
   return (
-    <div className="share-card" data-slide>
+    <div className="share-card" data-slide style={{ '--body-size': bodySize ? bodySize + 'px' : undefined }}>
       <div className="share-top"><BrandMark size={18} /><span className="share-brand-cn">模志</span><span className="px share-brand">Moderu</span></div>
-      {title && <div className="share-cal-title">{title}</div>}
+      {title && <div className="share-cal-title" style={{ fontSize: titleSize }}>{title}</div>}
       {sub && <p className="muted small st-sub">{sub}</p>}
       <Fit>{children}</Fit>
       <div className="share-foot plain">像追番一样，记录你在用的大模型。</div>
