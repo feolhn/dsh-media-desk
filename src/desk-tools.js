@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { toDraft } from './moderu.js'
 import { applyOps, PLATFORMS } from './ops.js'
 import { sources, postRows } from './metrics.js'
@@ -7,6 +8,15 @@ const string = { type: 'string' }
 const number = { type: 'number' }
 const object = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false })
 const output = { schema: string, render: (_, text) => [{ type: 'text', text }] }
+
+export async function readModeruPrompt(root) {
+  try {
+    return await readFile(join(root, 'prompt.md'), 'utf8')
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err
+    return readFile(new URL('../client/moderu/prompt.md', import.meta.url), 'utf8')
+  }
+}
 
 export function deskTools(store) {
   const write = (label, op) => store.mutate(label, state => {
@@ -53,7 +63,7 @@ export function deskTools(store) {
       name: 'moderu_get_prompt',
       description: '创作模志稿件前读取写稿规范、讨论流程和五种图文模板。用户要求参考旧稿时，再调用 moderu_get_draft。',
       parameters: object({}), output,
-      execute: () => readFile(new URL('../client/moderu/prompt.md', import.meta.url), 'utf8')
+      execute: () => readModeruPrompt(store.root)
     },
     {
       name: 'moderu_get_draft',

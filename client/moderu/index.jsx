@@ -1,11 +1,10 @@
 import React from 'react'
-import { dispatchOps, setDesk, useDesk, toast, report, uploadFile, loadDesk } from '../desk.js'
+import { dispatchOps, setDesk, useDesk, toast, report, uploadFile, loadDesk, fetchModeruPrompt } from '../desk.js'
 import { PanelDialog as Dialog } from '../ui.jsx'
 import { parseDraft, templates, toDraft } from '../../src/moderu.js'
 import { SlideView, SlideControls } from './slides.jsx'
 import { download, exportPages, png } from './export.js'
 import css from './slides.css'
-import prompt from './prompt.md'
 
 // 切换页面时保留未保存的输入，重新加载插件时从工作台恢复。
 const pending = new Map()
@@ -163,7 +162,7 @@ export function Moderu() {
         {item && <select aria-label="选择稿件" value={item.id} onChange={e => setDesk({ moderuId: e.target.value })}>
           {drafts.map(i => <option key={i.id} value={i.id}>{i.title}</option>)}</select>}
         <button className="md-pill is-primary" onClick={() => show(true)}>导入 JSON</button>
-        <button className="md-pill" onClick={() => navigator.clipboard.writeText(prompt).then(() => toast('已复制五种模板的写稿提示词')).catch(report)}>复制写稿提示词</button>
+        <button className="md-pill" onClick={() => fetchModeruPrompt().then(({ prompt }) => navigator.clipboard.writeText(prompt)).then(() => toast('已复制写稿提示词')).catch(report)}>复制写稿提示词</button>
         <button className="md-pill" onClick={loadDesk}>刷新</button>
       </div>
       {item ? <Editor key={item.id} item={item} /> : <p>粘贴稿件或选择旧稿，预览封面、列表、表格、时间线和金句。</p>}

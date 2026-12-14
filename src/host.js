@@ -12,7 +12,7 @@ import { generateToolImage, imageTool } from './image-tool.js'
 import { localIntent } from './intents.js'
 import { computeInsights, exportSkill, proposeRules } from './learn.js'
 import { createMonidRunner, fetchAccount, importPosts, monidStatus, postsToMaterial, resolveAccount, saveCovers } from './monid.js'
-import { deskTools } from './desk-tools.js'
+import { deskTools, readModeruPrompt } from './desk-tools.js'
 import { applyOps, newId } from './ops.js'
 import { applyRevision, Producer } from './produce.js'
 import { publicSettings, Settings, imageReady } from './settings.js'
@@ -327,6 +327,7 @@ async function route(ctx, store, desk, req, res) {
         current: assistantModelOverride(),
       })
     }
+    if (path === 'moderu/prompt') return json(res, 200, { prompt: await readModeruPrompt(store.root) })
     if (path === 'insights') return json(res, 200, computeInsights(await store.read()))
     if (path === 'monid/status') return json(res, 200, await monidStatus(desk.monid))
     if (path === 'version') return json(res, 200, await desk.versionCheck.read())

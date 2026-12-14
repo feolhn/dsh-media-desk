@@ -46,7 +46,7 @@
 
 ## 个人魔改功能
 
-[模志图文与单篇复盘](docs/moderu.md) · [AGY Skill 和 CLI](skills/moderu/) · 桌面版数据在 `~/.dsh/media-desk/`。
+[模志图文与单篇复盘](docs/moderu.md) · [AGY Skill 和 CLI](skills/moderu/) · 个人写稿规范改 `~/.dsh/media-desk/prompt.md`，文件不存在时使用插件默认版。
 
 在仓库根目录运行 `mkdir -p ~/.gemini/config/skills && ln -s "$PWD/skills/moderu" ~/.gemini/config/skills/moderu`。拉取仓库更新 Skill 和 CLI，业务逻辑随 DSH 插件更新。移除用 `unlink ~/.gemini/config/skills/moderu`。
 

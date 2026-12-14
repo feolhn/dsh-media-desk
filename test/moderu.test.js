@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { applyOps } from '../src/ops.js'
@@ -73,14 +73,24 @@ test('DSH 工具创建、查询、按平台局部更新、重新加载和撤销'
   assert.equal(JSON.parse(await find.execute({query:'测试图文'})).posts[0].metrics.length,1)
 })
 
-test('模志原生对话读取同版提示词和唯一参考稿，歧义时只列候选', async () => {
+test('模志原生对话读取同版提示词和唯一参考稿，歧义时只列候选', async t => {
+  const root = await mkdtemp(join(tmpdir(),'moderu-read-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
   const reference = { ...draft, sources: [{ title: '资料', url: 'https://example.com' }] }
   const { title, body, tags, ...moderu } = reference
   const item = { id: 'a', title, body, tags, moderu, status: 'draft', moderuArchive: ['private'] }
   const items = [item, { ...item, id:'b', title:'测试图文续篇', status:'published' },
     { ...item, id:'c', sample:true }, { ...item, id:'d', moderu:undefined }]
-  const tools = deskTools({ read: async () => ({ items }) })
-  const prompt = await tools.find(t => t.name === 'moderu_get_prompt').execute({})
+  const tools = deskTools({ root, read: async () => ({ items }) })
+  const readPrompt = () => tools.find(t => t.name === 'moderu_get_prompt').execute({})
+  const prompt = await readPrompt()
+  const file = join(root, 'prompt.md')
+  await writeFile(file, '个人规范')
+  assert.equal(await readPrompt(), '个人规范')
+  await writeFile(file, '最新规范')
+  assert.equal(await readPrompt(), '最新规范')
+  await rm(file)
+  assert.equal(await readPrompt(), prompt)
   assert.match(prompt, /确认输出/)
   for (const kind of templates) assert.ok(prompt.includes(kind))
   const get = async args => JSON.parse(await tools.find(t => t.name === 'moderu_get_draft').execute(args))

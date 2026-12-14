@@ -349,6 +349,10 @@ export async function exportSkills() {
   }
 }
 
+export function fetchModeruPrompt() {
+  return request('moderu/prompt')
+}
+
 export function fetchInsights() {
   return request('insights')
 }
